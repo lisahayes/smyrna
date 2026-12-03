@@ -11,3 +11,26 @@
 /locations/concord-place/ /locations/ 301
 /locations/brookhaven-smyrna /locations/ 301
 /locations/brookhaven-smyrna/ /locations/ 301
+# 301s for old URLs removed in the rebuild
+/mold-removal /services/ 301
+/mold-removal/ /services/ 301
+/mold-removal/mold-and-mildew-removal /services/ 301
+/mold-removal/mold-and-mildew-removal/ /services/ 301
+/mold-removal/mold-inspection-and-testing/ /services/ 301
+/mold-removal/mold-inspection-and-testing /services/ 301
+/mold-removal/mold-remediation /services/ 301
+/mold-removal/mold-remediation/ /services/ 301
+/mold-removal/remove-mold/ /services/ 301
+/mold-removal/remove-mold /services/ 301
+/services/drain-cleaning/ /services/ 301
+/services/drain-cleaning /services/ 301
+/services/gas-leak-detection-and-repair /services/ 301
+/services/gas-leak-detection-and-repair/ /services/ 301
+/services/water-meter-and-high-bill-leak-detection /services/ 301
+/services/water-meter-and-high-bill-leak-detection/ /services/ 301
+/water-damage /services/ 301
+/water-damage/ /services/ 301
+/water-damage/water-basement /services/ 301
+/water-damage/water-basement/ /services/ 301
+/water-damage/water-damage-repair/ /services/ 301
+/water-damage/water-damage-repair /services/ 301
