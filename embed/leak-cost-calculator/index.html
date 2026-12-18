@@ -4,10 +4,38 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
-    {"@type":"Question","name":"How much does a dripping faucet cost per year in Smyrna GA?","acceptedAnswer":{"@type":"Answer","text":"At the City of Smyrna combined water and sewer rate, a faucet dripping at 60 drops per minute wastes about 3 gallons per day, or roughly 91 gallons per month. At the combined baseline marginal rate of $14.38 per 1,000 gallons, that adds approximately $1.30 per month or $16 per year to your bill. Faster drips cost proportionally more."}},
-    {"@type":"Question","name":"Does a leak raise my Smyrna sewer bill?","acceptedAnswer":{"@type":"Answer","text":"Yes. The City of Smyrna bills sewer on actual monthly consumption at a flat $9.30 per 1,000 gallons. There is no winter-average mechanism and no cap. Every gallon lost to an indoor leak adds to the sewer bill in addition to the water bill."}},
-    {"@type":"Question","name":"What are the City of Smyrna water rates?","acceptedAnswer":{"@type":"Answer","text":"Effective January 1, 2026: base charge $15.18 per month. Volumetric tiers per 1,000 gallons: Tier 1 (0-3,000 gal) $5.08, Tier 2 (3,001-7,000 gal) $6.76, Tier 3 (7,001-14,000 gal) $8.42, Tier 4 (14,001+ gal) $9.85. Sewer is $9.30 per 1,000 gallons flat. Irrigation is $10.16 per 1,000 gallons (200 percent of Tier 1) per Georgia law."}},
-    {"@type":"Question","name":"Can I get a Smyrna leak adjustment on my bill?","acceptedAnswer":{"@type":"Answer","text":"Yes. Once the leak is repaired, you may qualify for a Smyrna Leak Adjustment. The credit applies to the sewer portion of your bill only. Download the Leak Adjustment Form at smyrnaga.gov."}}
+    {
+      "@type": "Question",
+      "name": "How much does a dripping faucet cost per year in Smyrna GA?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A running or dripping fixture may increase metered water use. This tool estimates incremental water above a modeled 4,000-gallon residential baseline using the stated Smyrna rates. Sewer, where modeled, is shown separately. The result depends on the selected inputs and is not a bill quote."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does a leak raise my Smyrna sewer bill?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The calculator shows sewer separately using a modeled City of Smyrna residential rate of $9.30 per 1,000 gallons where the mode includes sewer. Actual water and sewer charges depend on the utility and account. Check your bill before applying an estimate."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What are the City of Smyrna water rates?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The city-linked schedule lists residential volumetric tiers of $5.08 for the first 3,000 gallons, $6.76 from 3,000 to 7,000, $8.42 from 7,000 to 14,000, and $9.85 above 14,000 per 1,000 gallons. The $10.16 per 1,000 gallons irrigation estimate assumes a separately billed irrigation meter."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I get a Smyrna leak adjustment on my bill?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "For a City of Smyrna account, ask the city utility whether a leak adjustment applies and what documents it needs. If your bill names a different utility, check with that provider. The estimate does not promise an adjustment."
+      }
+    }
   ]
 }
 </script>
@@ -47,7 +75,7 @@ function ccWaterCostTiers(gallons) {
     { limit: 3000,  rate: 5.08 },
     { limit: 4000,  rate: 6.76 },
     { limit: 7000,  rate: 8.42 },
-    { limit: 86000, rate: 9.85 }
+    { limit: Infinity, rate: 9.85 }
   ];
   var cost = 0;
   var remaining = gallons;
@@ -86,35 +114,52 @@ function ccSetLeakType(type) {
   ccCalc();
 }
 
+function ccSyncDripPreset(n) {
+ [10,60,120].forEach(function(v) {
+  var btn = document.getElementById("cc-drip-" + v);
+  if (!btn) return;
+  var selected = v === n;
+  btn.classList.toggle("active", selected);
+  btn.setAttribute("aria-pressed", String(selected));
+ });
+}
+
 function ccSetDrips(n) {
-  ccDripsPerMin = n;
-  document.getElementById("cc-drips").value = n;
-  ["10","60","120"].forEach(function(v) {
-    var btn = document.getElementById("cc-drip-" + v);
-    if (btn) btn.className = "drip-btn" + (parseInt(v) === n ? " active" : "");
-  });
-  ccCalc();
+ ccDripsPerMin = n;
+ document.getElementById("cc-drips").value = n;
+ ccSyncDripPreset(n);
+ ccCalc();
+}
+
+function ccReadNumber(id, fallback) {
+ var raw = document.getElementById(id).value.trim();
+ if (!raw) return fallback;
+ var value = Number(raw);
+ return Number.isFinite(value) ? value : fallback;
 }
 
 function ccCalc() {
+ var actual = document.getElementById("cc-drips").value.trim();
+ var pressed = document.querySelector('.drip-btn[aria-pressed="true"]');
+ if (pressed && (!actual || Number(actual) !== Number(pressed.id.split("-").pop()))) ccSyncDripPreset(null);
   var result  = document.getElementById("cc-result");
   var outWrap = document.getElementById("cc-out");
   if (!result) return;
   result.style.display = "none";
 
-  var count   = parseInt(document.getElementById("cc-count").value) || 1;
+  var count = Math.max(1, Math.trunc(ccReadNumber("cc-count", 1)));
   var gpd, isIrrigation = false;
 
   if (ccLeakType === "drip") {
-    var dpm = parseFloat(document.getElementById("cc-drips").value) || 60;
+    var dpm = Math.max(0, ccReadNumber("cc-drips", 60));
     gpd = (dpm * 60 * 24) / CC_DRIPS_PER_GAL;
   } else if (ccLeakType === "toilet") {
-    gpd = parseFloat(document.getElementById("cc-toilet-gpd").value) || CC_TOILET_GPD;
+    gpd = Math.max(0, ccReadNumber("cc-toilet-gpd", CC_TOILET_GPD));
   } else if (ccLeakType === "trickle") {
-    var gph = parseFloat(document.getElementById("cc-trickle-gph").value) || 0;
+    var gph = Math.max(0, ccReadNumber("cc-trickle-gph", 0));
     gpd = gph * 24;
   } else if (ccLeakType === "irrigation") {
-    var gphI = parseFloat(document.getElementById("cc-irr-gph").value) || 60;
+    var gphI = Math.max(0, ccReadNumber("cc-irr-gph", 60));
     gpd = gphI * 24;
     isIrrigation = true;
   }
@@ -179,7 +224,7 @@ document.addEventListener("DOMContentLoaded", function() {
   var inputs = ["cc-drips","cc-toilet-gpd","cc-trickle-gph","cc-irr-gph","cc-count"];
   inputs.forEach(function(id) {
     var el = document.getElementById(id);
-    if (el) el.addEventListener("input", ccCalc);
+    if (el) el.addEventListener("input", function() { if (id === "cc-drips") ccSyncDripPreset(null); ccCalc(); });
   });
   // Wire calc button
   var btn = document.getElementById("cc-calc-btn");
@@ -204,9 +249,9 @@ document.addEventListener("DOMContentLoaded", function() {
 <input id="cc-drips" max="600" min="1" type="number" value="60"/>
 </div>
 <div aria-label="Drip presets" class="drip-btns" role="group">
-<button class="drip-btn" id="cc-drip-10" type="button">Slow (10 dpm)</button>
-<button class="drip-btn active" id="cc-drip-60" type="button">Steady (60 dpm)</button>
-<button class="drip-btn" id="cc-drip-120" type="button">Fast (120 dpm)</button>
+<button class="drip-btn" id="cc-drip-10" aria-pressed="false" type="button">Slow (10 dpm)</button>
+<button class="drip-btn active" id="cc-drip-60" aria-pressed="true" type="button">Steady (60 dpm)</button>
+<button class="drip-btn" id="cc-drip-120" aria-pressed="false" type="button">Fast (120 dpm)</button>
 </div>
 </div>
 <!-- Toilet panel -->
@@ -245,9 +290,9 @@ document.addEventListener("DOMContentLoaded", function() {
 </div>
 <div class="cost-highlight">
 <div class="cost-big" id="cc-cost-month">--</div>
-<div class="cost-sub">per month added to your City of Smyrna bill</div>
+<div class="cost-sub">estimated per month at the modeled City of Smyrna residential rates</div>
 <div class="cost-breakdown" id="cc-sewer-note">Water: <span id="cc-water-out">--</span> + Sewer: <span id="cc-sewer-out">--</span></div>
-<div class="cost-breakdown js-hide" id="cc-irr-note">Water only (irrigation flat rate $10.16/1,000 gal). Sewer not affected by outdoor irrigation.</div>
+<div class="cost-breakdown js-hide" id="cc-irr-note">Irrigation mode assumes a separately billed City of Smyrna irrigation meter ($10.16 per 1,000 gallons) and estimates water only. If outdoor use shares the household meter, check your own bill for water and sewer charges.</div>
 <div class="cost-sub">Annual: <strong id="cc-cost-year">--</strong></div>
 </div>
 <div class="tier-note js-hide" id="cc-tier-note"></div>
@@ -274,7 +319,7 @@ function ccWaterCostTiers(gallons) {
  { limit: 3000, rate: 5.08 },
  { limit: 4000, rate: 6.76 },
  { limit: 7000, rate: 8.42 },
- { limit: 86000, rate: 9.85 }
+ { limit: Infinity, rate: 9.85 }
  ];
  var cost = 0;
  var remaining = gallons;
@@ -298,7 +343,7 @@ function ccGetTierInfo(totalGal) {
 function ccCalcWaterDelta(leakGalMonth) {
  var baseline = ccWaterCostTiers(CC_BASELINE);
  var withLeak = ccWaterCostTiers(CC_BASELINE + leakGalMonth);
- return Math.max(0, withLeak, baseline);
+ return Math.max(0, withLeak - baseline);
 }
 
 function ccSetLeakType(type) {
@@ -313,35 +358,52 @@ function ccSetLeakType(type) {
  ccCalc();
 }
 
+function ccSyncDripPreset(n) {
+ [10,60,120].forEach(function(v) {
+  var btn = document.getElementById("cc-drip-" + v);
+  if (!btn) return;
+  var selected = v === n;
+  btn.classList.toggle("active", selected);
+  btn.setAttribute("aria-pressed", String(selected));
+ });
+}
+
 function ccSetDrips(n) {
  ccDripsPerMin = n;
  document.getElementById("cc-drips").value = n;
- ["10","60","120"].forEach(function(v) {
- var btn = document.getElementById("cc-drip-" + v);
- if (btn) btn.className = "drip-btn" + (parseInt(v) === n ? " active" : "");
- });
+ ccSyncDripPreset(n);
  ccCalc();
 }
 
+function ccReadNumber(id, fallback) {
+ var raw = document.getElementById(id).value.trim();
+ if (!raw) return fallback;
+ var value = Number(raw);
+ return Number.isFinite(value) ? value : fallback;
+}
+
 function ccCalc() {
+ var actual = document.getElementById("cc-drips").value.trim();
+ var pressed = document.querySelector('.drip-btn[aria-pressed="true"]');
+ if (pressed && (!actual || Number(actual) !== Number(pressed.id.split("-").pop()))) ccSyncDripPreset(null);
  var result = document.getElementById("cc-result");
  var outWrap = document.getElementById("cc-out");
  if (!result) return;
  result.style.display = "none";
 
- var count = parseInt(document.getElementById("cc-count").value) | 1;
+ var count = Math.max(1, Math.trunc(ccReadNumber("cc-count", 1)));
  var gpd, isIrrigation = false;
 
  if (ccLeakType === "drip") {
- var dpm = parseFloat(document.getElementById("cc-drips").value) | 60;
+ var dpm = Math.max(0, ccReadNumber("cc-drips", 60));
  gpd = (dpm * 60 * 24) / CC_DRIPS_PER_GAL;
  } else if (ccLeakType === "toilet") {
- gpd = parseFloat(document.getElementById("cc-toilet-gpd").value) | CC_TOILET_GPD;
+ gpd = Math.max(0, ccReadNumber("cc-toilet-gpd", CC_TOILET_GPD));
  } else if (ccLeakType === "trickle") {
- var gph = parseFloat(document.getElementById("cc-trickle-gph").value) | 0;
+ var gph = Math.max(0, ccReadNumber("cc-trickle-gph", 0));
  gpd = gph * 24;
  } else if (ccLeakType === "irrigation") {
- var gphI = parseFloat(document.getElementById("cc-irr-gph").value) | 60;
+ var gphI = Math.max(0, ccReadNumber("cc-irr-gph", 60));
  gpd = gphI * 24;
  isIrrigation = true;
  }
@@ -406,7 +468,7 @@ document.addEventListener("DOMContentLoaded", function() {
  var inputs = ["cc-drips","cc-toilet-gpd","cc-trickle-gph","cc-irr-gph","cc-count"];
  inputs.forEach(function(id) {
  var el = document.getElementById(id);
- if (el) el.addEventListener("input", ccCalc);
+ if (el) el.addEventListener("input", function() { if (id === "cc-drips") ccSyncDripPreset(null); ccCalc(); });
  });
  // Wire calc button
  var btn = document.getElementById("cc-calc-btn");
